@@ -30,4 +30,7 @@
     <Reference Remove="System.Windows.Forms" />
     <Reference Remove="WindowsBase" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\RoomFinishNumerator\FinishScope.cs" Link="FinishScope.cs" />
+  </ItemGroup>
 </Project>

@@ -215,18 +215,29 @@ namespace RoomFinishNumerator
                     step++;
                     UpdateProgressBarForOpenings(step);
 
-                    double doorsInRoomArea = CalculateDoorsArea(doc, room, phase, phaseFilter, phaseSelectionOptions.ConsiderPhase);
-                    double windowsInRoomArea = CalculateWindowsArea(doc, room, phase, phaseFilter, phaseSelectionOptions.ConsiderPhase);
-                    double curtainWallArea = CalculateCurtainWallArea(doc, room, phase, phaseFilter, phaseSelectionOptions.ConsiderPhase);
-
                     var openingsAreaParamGuid = new Guid("18e3f49d-1315-415f-8359-8f045a7a8938");
                     var param = room.get_Parameter(openingsAreaParamGuid);
-                    param?.Set(doorsInRoomArea + windowsInRoomArea + curtainWallArea);
+                    param?.Set(CalculateRoomOpeningArea(doc, room, phase, phaseFilter, phaseSelectionOptions.ConsiderPhase));
                 }
 
                 CloseProgressBarForOpenings();
                 t.Commit();
             }
+        }
+
+        private double CalculateRoomOpeningArea(Document doc, Room room, Phase phase, PhaseFilter filter, bool useFilter)
+        {
+            return CalculateDoorsArea(doc, room, phase, filter, useFilter)
+                + CalculateWindowsArea(doc, room, phase, filter, useFilter)
+                + CalculateCurtainWallArea(doc, room, phase, filter, useFilter);
+        }
+
+        internal double CalculateSelectedRoomOpeningArea(Room room, PhaseFilter filter)
+        {
+            var id = GetRoomPhaseIdValue(room);
+            var phase = id.HasValue ? room.Document.GetElement(ElementIdCompat.Create(id.Value)) as Phase : null;
+            if (phase == null) throw new InvalidOperationException("Не определена стадия помещения " + room.Id);
+            return CalculateRoomOpeningArea(room.Document, room, phase, filter, filter != null);
         }
 
         private void ResetOpeningsAreas(Document doc, PhaseSelectionOptions phaseSelectionOptions)
@@ -439,17 +450,22 @@ namespace RoomFinishNumerator
                 .ToList();
         }
 
+        internal static RoomProperties ReadFinishProperties(Room room, bool considerCeilings)
+        {
+            return new RoomProperties
+            {
+                CeilingFinishStrParam = considerCeilings ? room.get_Parameter(BuiltInParameter.ROOM_FINISH_CEILING).AsString() : null,
+                WallFinishStrParam = room.get_Parameter(BuiltInParameter.ROOM_FINISH_WALL).AsString(),
+                BottomWallFinishStrParam = room.LookupParameter("АР_ОтделкаСтенСнизу").AsString()
+            };
+        }
+
         private List<RoomProperties> GetRoomPropertiesList(List<Room> roomList, bool considerCeilings)
         {
             var roomPropertiesList = new List<RoomProperties>();
             foreach (var room in roomList)
             {
-                var tempRoomProperties = new RoomProperties
-                {
-                    CeilingFinishStrParam = considerCeilings ? room.get_Parameter(BuiltInParameter.ROOM_FINISH_CEILING).AsString() : null,
-                    WallFinishStrParam = room.get_Parameter(BuiltInParameter.ROOM_FINISH_WALL).AsString(),
-                    BottomWallFinishStrParam = room.LookupParameter("АР_ОтделкаСтенСнизу").AsString()
-                };
+                var tempRoomProperties = ReadFinishProperties(room, considerCeilings);
 
                 if (!roomPropertiesList.Contains(tempRoomProperties))
                 {

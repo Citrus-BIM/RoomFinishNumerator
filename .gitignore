@@ -361,3 +361,24 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Published RibbonCITRUS modules
+!/bin/
+/bin/*
+!/bin/R2019/
+!/bin/R2020/
+!/bin/R2021/
+!/bin/R2022/
+!/bin/R2023/
+!/bin/R2024/
+!/bin/R2025/
+!/bin/R2026/
+!/bin/R2027/
+/bin/R*/*
+!/bin/R*/RoomFinishNumerator.dll
+!/bin/R202[5-7]/RoomFinishNumerator.deps.json
+!/bin/R*/data/
+/bin/R*/data/*
+!/bin/R*/data/RoomFinishNumeratorCommand.txt
+!/bin/R*/data/RoomFinishNumeratorCommand_large.png
+!/bin/R*/data/RoomFinishNumeratorCommand_small.png

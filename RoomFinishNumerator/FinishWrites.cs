@@ -72,7 +72,7 @@ namespace RoomFinishNumerator
         internal void Add(Element owner, Parameter parameter, string text)
         {
             if (parameter == null || parameter.StorageType != StorageType.String ||
-                !parameter.Element.Id.Equals(owner.Id) || parameter.Element.Document != owner.Document)
+                !parameter.Element.Id.Equals(owner.Id) || !Equals(parameter.Element.Document, owner.Document))
                 throw new InvalidOperationException("Требуется текстовый параметр экземпляра " + owner.Id);
             text = text ?? string.Empty;
             string original = parameter.AsString() ?? string.Empty;
@@ -84,7 +84,7 @@ namespace RoomFinishNumerator
         internal void AddNumber(Room room, Parameter parameter, double value, bool area)
         {
             if (parameter == null || parameter.StorageType != StorageType.Double ||
-                !parameter.Element.Id.Equals(room.Id) || parameter.Element.Document != room.Document)
+                !parameter.Element.Id.Equals(room.Id) || !Equals(parameter.Element.Document, room.Document))
                 throw new ArgumentException("Требуется числовой параметр экземпляра помещения " + room.Id);
 #if R2019 || R2020 || R2021
             bool compatible = parameter.Definition.ParameterType == (area ? ParameterType.Area : ParameterType.Length);
@@ -103,6 +103,14 @@ namespace RoomFinishNumerator
         internal string Apply(Document document, Action beforeCommit)
         {
             var changed = values.Where(v => v.Original != v.Text).ToList();
+            foreach (var write in changed)
+            {
+                if (write.Owner.GroupId != ElementId.InvalidElementId &&
+                    !(write.Parameter.Definition is InternalDefinition definition && definition.VariesAcrossGroups))
+                    throw new InvalidOperationException("Параметр «" + write.Parameter.Definition.Name +
+                        "» должен сохранять общее значение для экземпляров группы. Запись у элемента " + write.Owner.Id +
+                        " может затронуть элементы вне выбранного набора.");
+            }
             var affected = changed.Select(v => ElementIdCompat.GetValue(v.Owner.Id).Value).Distinct().OrderBy(id => id).ToArray();
             string fingerprint;
             using (var stream = new MemoryStream())
